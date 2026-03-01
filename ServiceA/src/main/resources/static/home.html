@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo HDV - Results</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; color: #333; margin: 0; padding: 20px;}
+        .loader { border: 8px solid #f3f3f3; border-top: 8px solid #007bff; border-radius: 50%; width: 60px; height: 60px; animation: spin 2s linear infinite; margin: 50px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        button { background-color: #6c757d; color: white; border: none; padding: 10px 20px; font-size: 16px; border-radius: 5px; cursor: pointer; transition: background 0.3s; margin-top: 20px;}
+        button:hover { background-color: #5a6268; }
+        .order-card { border:1px solid #ddd; padding:15px; border-radius:10px; background:white; width:220px; text-align:center; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .order-container { display:flex; gap:20px; justify-content:center; flex-wrap:wrap; margin-top: 30px;}
+    </style>
+</head>
+<body>
+
+    <div id="loading-ui" style="text-align: center; margin-top: 100px;">
+        <h2>Đang tải dữ liệu... </h2>
+        <div class="loader"></div>
+    </div>
+
+    <div id="case2-ui" style="display:none; text-align:center; padding-top:100px;">
+        <h1 style="color:red; font-size: 3rem;">⚠ LỖI TIMEOUT</h1>
+        <p>Hệ thống không phản hồi sau 2 giây. (Case 2)</p>
+        <button onclick="window.location.href='/index.html'" style="padding:15px 30px; font-size:1.2rem;">Quay lại Trang Chủ</button>
+    </div>
+
+    <div id="case3-ui" style="display:none; padding:20px;">
+        <h1 style="text-align:center; color:green;" id="success-title">✅ DANH SÁCH ĐƠN HÀNG</h1>
+        <p style="text-align:center; color:#555;" id="success-info"></p>
+        <div id="order-container" class="order-container"></div>
+        <div style="text-align:center; margin-top:30px;">
+            <button onclick="window.location.href='/index.html'">Quay lại Trang Chủ</button>
+        </div>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const caseNum = parseInt(urlParams.get('caseNum') || '1');
+
+        fetch(`/api/run?caseNum=${caseNum}`)
+            .then(response => response.json().then(data => ({ ok: response.ok, body: data })))
+            .then(res => {
+                document.getElementById('loading-ui').style.display = 'none';
+                if (!res.ok) {
+                    document.getElementById('case2-ui').style.display = 'block';
+                } else {
+                    renderOrders(res.body.data || []);
+                    document.getElementById('success-title').innerText = caseNum === 3 ? "✅ DANH SÁCH ĐƠN HÀNG (RECOVERED)" : "";
+                    document.getElementById('success-info').innerText = `Thời gian lấy dữ liệu: ${res.body.duration || '?'} ms`;
+                    document.getElementById('case3-ui').style.display = 'block';
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('loading-ui').style.display = 'none';
+                document.getElementById('case2-ui').style.display = 'block';
+            });
+
+        function renderOrders(orders) {
+            const container = document.getElementById('order-container');
+            if (orders.length === 0) {
+                container.innerHTML = "<p>Không có đơn hàng nào.</p>";
+                return;
+            }
+            container.innerHTML = orders.map(o => `
+                <div class="order-card">
+                    <img src="${o.imageUrl || 'https://via.placeholder.com/100'}" width="100" style="margin-bottom:10px; border-radius: 5px;">
+                    <h3>${o.name || 'Sản phẩm'}</h3>
+                    <p style="color:#007bff; font-weight:bold;">${(o.price || 0).toLocaleString()} VNĐ</p>
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
